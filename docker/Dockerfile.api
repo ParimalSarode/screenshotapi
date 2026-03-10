@@ -1,0 +1,57 @@
+# ─── Build Stage ─────────────────────────────────────────────────────────────
+FROM node:20-slim AS base
+
+# Install Chrome dependencies (required for Puppeteer)
+RUN apt-get update && apt-get install -y \
+    chromium \
+    chromium-sandbox \
+    fonts-liberation \
+    fonts-noto-color-emoji \
+    fonts-noto-cjk \
+    libatk-bridge2.0-0 \
+    libatk1.0-0 \
+    libcups2 \
+    libdrm2 \
+    libgbm1 \
+    libgtk-3-0 \
+    libnspr4 \
+    libnss3 \
+    libxcomposite1 \
+    libxdamage1 \
+    libxfixes3 \
+    libxkbcommon0 \
+    libxrandr2 \
+    wget \
+    ca-certificates \
+    --no-install-recommends \
+  && rm -rf /var/lib/apt/lists/*
+
+# Tell Puppeteer to use installed Chromium instead of downloading its own
+ENV PUPPETEER_SKIP_CHROMIUM_DOWNLOAD=true \
+    PUPPETEER_EXECUTABLE_PATH=/usr/bin/chromium
+
+WORKDIR /app
+
+# Copy package files
+COPY package*.json ./
+
+# Install dependencies
+RUN npm ci --omit=dev
+
+# Copy source
+COPY src/ ./src/
+
+# Create log directory
+RUN mkdir -p logs
+
+# Non-root user for security
+RUN groupadd -r screenshotapi && useradd -r -g screenshotapi -G audio,video screenshotapi \
+  && chown -R screenshotapi:screenshotapi /app
+USER screenshotapi
+
+EXPOSE 3000
+
+HEALTHCHECK --interval=30s --timeout=10s --start-period=15s --retries=3 \
+  CMD wget -qO- http://localhost:3000/health || exit 1
+
+CMD ["node", "src/server.js"]
