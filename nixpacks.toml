@@ -1,0 +1,5 @@
+[providers.node]
+nodeVersion = "18"
+
+[phases.setup]
+nixPkgs = ["...", "chromium", "nss", "freetype", "freetype.dev", "harfbuzz", "cairo", "pango", "atk", "alsa-lib"]

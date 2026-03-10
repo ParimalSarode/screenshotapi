@@ -5,11 +5,7 @@ let client = null;
 let subscriber = null;
 
 function createClient() {
-  return new Redis({
-    host: process.env.REDIS_HOST || "localhost",
-    port: parseInt(process.env.REDIS_PORT) || 6379,
-    password: process.env.REDIS_PASSWORD || undefined,
-    db: parseInt(process.env.REDIS_DB) || 0,
+  const options = {
     maxRetriesPerRequest: 3,
     retryStrategy(times) {
       if (times > 10) return null; // stop retrying after 10 attempts
@@ -17,6 +13,18 @@ function createClient() {
     },
     enableReadyCheck: true,
     lazyConnect: true,
+  };
+
+  if (process.env.REDIS_URL) {
+    return new Redis(process.env.REDIS_URL, options);
+  }
+
+  return new Redis({
+    host: process.env.REDIS_HOST || "localhost",
+    port: parseInt(process.env.REDIS_PORT) || 6379,
+    password: process.env.REDIS_PASSWORD || undefined,
+    db: parseInt(process.env.REDIS_DB) || 0,
+    ...options,
   });
 }
 
